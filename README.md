@@ -190,6 +190,10 @@ Static scanners only inspect `tools/list` once. `probe` tests a live server acro
 
 ## Architecture
 
+![mcp-preflight System Architecture](docs/architecture.svg)
+
+See **[`docs/architecture.md`](docs/architecture.md)** for the full runtime interception sequence diagram, session taint state machine, OWASP ASI01–ASI10 defense matrix, and a high-resolution shareable PNG ([`docs/architecture.png`](docs/architecture.png)).
+
 ```
 cmd/mcp-preflight/      CLI entrypoint (scan, suggest, probe, lock, verify, proxy, test, audit-verify, init, demo-server)
 internal/mcp/           JSON-RPC 2.0 & MCP 2026-07-28 wire types, config parser, stdio & Streamable HTTP client
@@ -200,6 +204,7 @@ internal/probe/         Active behavioral fuzzer (delayed rug pulls, client cloa
 internal/audit/         Hash-chained JSONL audit logger & cryptographic verifier
 internal/proxy/         Transparent stdio and Streamable HTTP policy proxies
 internal/demo/          Built-in vulnerable, clean, cloaked, and CloudOps/SRE demo MCP server
+docs/                   System architecture diagrams (SVG, PNG, Mermaid sequence & taint diagrams)
 use-cases/              Runnable flagship production blueprints (On-Call SRE Sidecar + K8s manifest)
 examples/               Sample vulnerable config, mcp-policy.yaml, and mcp-tests.yaml
 ```
