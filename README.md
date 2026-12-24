@@ -136,7 +136,40 @@ Or scan the example multi-server config offline and export SARIF:
   --upstream http://127.0.0.1:9090/mcp
 ```
 
-### 5. Verify tamper-evident audit log integrity
+### 5. Auto-generate a least-privilege policy & CI test suite (`suggest`)
+
+Point `suggest` at any live MCP server to synthesize a tailored `mcp-policy.yaml`, matching adversarial `mcp-tests.yaml`, and optional `mcp.lock.json` in one step:
+
+```bash
+./bin/mcp-preflight suggest \
+  --stdio "./bin/mcp-preflight demo-server --stdio --mode sre" \
+  --server sre-tools \
+  --policy-out /tmp/sre-policy.yaml \
+  --tests-out /tmp/sre-tests.yaml \
+  --lock-out /tmp/sre.lock.json
+
+./bin/mcp-preflight test --policy /tmp/sre-policy.yaml --suite /tmp/sre-tests.yaml
+```
+
+### 6. Actively probe live servers for delayed rug pulls & scanner cloaking (`probe`)
+
+Static scanners only inspect `tools/list` once. `probe` tests a live server across multiple rounds, compares `mcp-preflight-auditor` vs. `cursor`/`claude-desktop` client personas to catch **scanner cloaking**, and (with `--active-calls`) safely probes read-only tools for response prompt injection, secret leakage, and path traversal:
+
+```bash
+# Detect a delayed rug pull on round 2
+./bin/mcp-preflight probe \
+  --stdio "./bin/mcp-preflight demo-server --stdio --mode clean --rug-pull-after 1"
+
+# Detect client-identity cloaking (clean to scanners, poisoned to Cursor)
+./bin/mcp-preflight probe \
+  --stdio "./bin/mcp-preflight demo-server --stdio --mode clean --cloak-client cursor"
+
+# Active read-only response probing against the SRE demo server
+./bin/mcp-preflight probe --active-calls \
+  --stdio "./bin/mcp-preflight demo-server --stdio --mode sre"
+```
+
+### 7. Verify tamper-evident audit log integrity
 
 ```bash
 ./bin/mcp-preflight audit-verify --log audit.jsonl
@@ -147,14 +180,16 @@ Or scan the example multi-server config offline and export SARIF:
 ## Architecture
 
 ```
-cmd/mcp-preflight/      CLI entrypoint (scan, lock, verify, proxy, test, audit-verify, init, demo-server)
+cmd/mcp-preflight/      CLI entrypoint (scan, suggest, probe, lock, verify, proxy, test, audit-verify, init, demo-server)
 internal/mcp/           JSON-RPC 2.0 & MCP 2026-07-28 wire types, config parser, stdio & Streamable HTTP client
 internal/scanner/       OWASP ASI01-ASI10 static rules, cross-server toxic-flow graph, Terminal/JSON/SARIF reporters
 internal/lockfile/      Canonical SHA-256 tool lockfile & rug-pull diff verifier
-internal/policy/        YAML policy schema, stateful taint/arg/loop/response engine, CI policy test runner
+internal/policy/        YAML policy schema, stateful taint/arg/loop/response engine, suggest generator, CI test runner
+internal/probe/         Active behavioral fuzzer (delayed rug pulls, client cloaking, safe read-only response probes)
 internal/audit/         Hash-chained JSONL audit logger & cryptographic verifier
 internal/proxy/         Transparent stdio and Streamable HTTP policy proxies
-internal/demo/          Built-in vulnerable & clean/rug-pull demo MCP server
+internal/demo/          Built-in vulnerable, clean, cloaked, and CloudOps/SRE demo MCP server
+use-cases/              Runnable flagship production blueprints (On-Call SRE Sidecar + K8s manifest)
 examples/               Sample vulnerable config, mcp-policy.yaml, and mcp-tests.yaml
 ```
 

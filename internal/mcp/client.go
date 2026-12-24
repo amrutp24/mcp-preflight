@@ -19,6 +19,7 @@ import (
 // Client is a minimal MCP JSON-RPC 2.0 client supporting stdio and Streamable HTTP transports.
 type Client interface {
 	Initialize(ctx context.Context) (*InitializeResult, error)
+	InitializeAs(ctx context.Context, clientName string) (*InitializeResult, error)
 	ListTools(ctx context.Context) ([]Tool, error)
 	CallTool(ctx context.Context, name string, args map[string]any) (*ToolCallResult, error)
 	Close() error
@@ -170,11 +171,16 @@ func (c *StdioClient) notify(method string, params any) error {
 
 // Initialize performs the MCP initialize handshake and sends notifications/initialized.
 func (c *StdioClient) Initialize(ctx context.Context) (*InitializeResult, error) {
+	return c.InitializeAs(ctx, "mcp-preflight")
+}
+
+// InitializeAs performs the MCP initialize handshake advertising a custom clientInfo.name.
+func (c *StdioClient) InitializeAs(ctx context.Context, clientName string) (*InitializeResult, error) {
 	params := InitializeParams{
 		ProtocolVersion: ProtocolVersion,
 		Capabilities:    map[string]any{},
 		ClientInfo: Implementation{
-			Name:    "mcp-preflight",
+			Name:    clientName,
 			Version: "0.1.0",
 		},
 	}
@@ -401,11 +407,16 @@ func (c *HTTPClient) call(ctx context.Context, method string, params any) (json.
 
 // Initialize performs the MCP initialize handshake over Streamable HTTP.
 func (c *HTTPClient) Initialize(ctx context.Context) (*InitializeResult, error) {
+	return c.InitializeAs(ctx, "mcp-preflight")
+}
+
+// InitializeAs performs the MCP initialize handshake advertising a custom clientInfo.name.
+func (c *HTTPClient) InitializeAs(ctx context.Context, clientName string) (*InitializeResult, error) {
 	params := InitializeParams{
 		ProtocolVersion: ProtocolVersion,
 		Capabilities:    map[string]any{},
 		ClientInfo: Implementation{
-			Name:    "mcp-preflight",
+			Name:    clientName,
 			Version: "0.1.0",
 		},
 	}

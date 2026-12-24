@@ -17,6 +17,7 @@ import (
 	"github.com/amrutp24/mcp-preflight/internal/lockfile"
 	"github.com/amrutp24/mcp-preflight/internal/mcp"
 	"github.com/amrutp24/mcp-preflight/internal/policy"
+	"github.com/amrutp24/mcp-preflight/internal/probe"
 	"github.com/amrutp24/mcp-preflight/internal/proxy"
 	"github.com/amrutp24/mcp-preflight/internal/scanner"
 )
@@ -36,6 +37,10 @@ func main() {
 	switch subcmd {
 	case "scan":
 		code = cmdScan(args)
+	case "suggest":
+		code = cmdSuggest(args)
+	case "probe":
+		code = cmdProbe(args)
 	case "lock":
 		code = cmdLock(args)
 	case "verify":
@@ -72,13 +77,15 @@ Usage:
 
 Commands:
   scan          Audit MCP config files or live stdio/HTTP servers (OWASP ASI01-ASI10 + toxic flows)
+  suggest       Auto-generate least-privilege mcp-policy.yaml + adversarial mcp-tests.yaml from a server
+  probe         Actively probe a live MCP server for delayed rug pulls, client cloaking & unsafe outputs
   lock          Pin canonical SHA-256 tool hashes into mcp.lock.json (anti-rug-pull)
   verify        Verify live or configured MCP servers against mcp.lock.json
   proxy         Run an out-of-band stdio or Streamable HTTP MCP policy proxy
   test          Run declarative policy preflight tests (must_allow/must_deny) in CI
   audit-verify  Cryptographically verify a hash-chained JSONL audit log
   init          Generate a starter mcp-policy.yaml
-  demo-server   Launch a built-in vulnerable or rug-pull demo MCP server (stdio or HTTP)
+  demo-server   Launch a built-in vulnerable, clean, or SRE demo MCP server (stdio or HTTP)
   version       Print version information
 
 Run "mcp-preflight <command> -h" for command-specific flags.
@@ -453,12 +460,164 @@ func cmdInit(args []string) int {
 	return 0
 }
 
+func cmdSuggest(args []string) int {
+	fs := flag.NewFlagSet("suggest", flag.ContinueOnError)
+	configPath := fs.String("config", "", "Path to MCP client JSON config")
+	stdioCmd := fs.String("stdio", "", "Live stdio MCP server command to inspect")
+	httpURL := fs.String("url", "", "Live Streamable HTTP MCP server URL to inspect")
+	serverName := fs.String("server", "target", "Server name label (or filter when using --config)")
+	policyOut := fs.String("policy-out", "mcp-policy.yaml", "Output path for generated policy YAML")
+	testsOut := fs.String("tests-out", "mcp-tests.yaml", "Output path for generated adversarial test suite YAML")
+	lockOut := fs.String("lock-out", "", "Optional output path to also pin mcp.lock.json")
+	live := fs.Bool("live", true, "Inspect live tools/list when using --config without inline tools")
+	timeout := fs.Duration("timeout", 15*time.Second, "Per-server inspection timeout")
+
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+
+	configs, _, shouldLive, err := resolveTargets(*configPath, *stdioCmd, *httpURL, *serverName, *live)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return 2
+	}
+
+	ctx := context.Background()
+	var allTools []mcp.Tool
+	chosenServer := *serverName
+	var firstCfg mcp.ServerConfig
+
+	for i, cfg := range configs {
+		if cfg.Disabled {
+			continue
+		}
+		if i == 0 {
+			firstCfg = cfg
+			if *configPath != "" && *serverName == "target" {
+				chosenServer = cfg.Name
+			}
+		}
+		tools := cfg.Tools
+		if shouldLive && len(tools) == 0 {
+			sCtx, cancel := context.WithTimeout(ctx, *timeout)
+			_, liveTools, err := scanner.InspectServer(sCtx, cfg)
+			cancel()
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "error inspecting server %q: %v\n", cfg.Name, err)
+				return 1
+			}
+			tools = liveTools
+		}
+		allTools = append(allTools, tools...)
+	}
+
+	if len(allTools) == 0 {
+		fmt.Fprintln(os.Stderr, "error: no tools discovered to generate policy from")
+		return 1
+	}
+
+	sug := policy.Suggest(chosenServer, allTools, *lockOut)
+	if err := sug.SaveYAML(*policyOut, *testsOut); err != nil {
+		fmt.Fprintf(os.Stderr, "error saving generated files: %v\n", err)
+		return 1
+	}
+
+	if *lockOut != "" {
+		lf := lockfile.New()
+		target := firstCfg.URL
+		if target == "" {
+			target = firstCfg.Command
+		}
+		lf.SetServer(chosenServer, firstCfg.Transport, target, allTools)
+		if err := lf.Save(*lockOut); err != nil {
+			fmt.Fprintf(os.Stderr, "error saving lockfile: %v\n", err)
+			return 1
+		}
+	}
+
+	fmt.Printf("Analyzed %d tool(s) on %q: %d allowed (with least-privilege guardrails), %d denied.\n",
+		sug.Summary.ToolsAnalyzed, sug.Summary.Server, sug.Summary.ToolsAllowed, sug.Summary.ToolsDenied)
+	if len(sug.Summary.TaintSources) > 0 && len(sug.Summary.TaintBlockedSink) > 0 {
+		fmt.Printf("Auto-wired session taint guard: %v -> blocks %v\n",
+			sug.Summary.TaintSources, sug.Summary.TaintBlockedSink)
+	}
+	fmt.Printf("Wrote policy:     %s\n", *policyOut)
+	fmt.Printf("Wrote test suite: %s (%d adversarial tests)\n", *testsOut, sug.Summary.TestsGenerated)
+	if *lockOut != "" {
+		fmt.Printf("Wrote lockfile:   %s\n", *lockOut)
+	}
+	fmt.Printf("\nVerify immediately with:\n  mcp-preflight test --policy %s --suite %s\n", *policyOut, *testsOut)
+	return 0
+}
+
+func cmdProbe(args []string) int {
+	fs := flag.NewFlagSet("probe", flag.ContinueOnError)
+	stdioCmd := fs.String("stdio", "", "Live stdio MCP server command to probe")
+	httpURL := fs.String("url", "", "Live Streamable HTTP MCP server URL to probe")
+	serverName := fs.String("server", "target", "Server name label")
+	rounds := fs.Int("rounds", 3, "Number of consecutive tools/list rounds for delayed rug-pull detection")
+	checkCloaking := fs.Bool("check-cloaking", true, "Compare tools/list across auditor vs IDE client personas (cursor, claude-desktop)")
+	activeCalls := fs.Bool("active-calls", false, "Opt-in: safely call read-only tools with canary probes for injection/secret/traversal")
+	format := fs.String("format", "terminal", "Output format: terminal | json")
+	failOn := fs.String("fail-on", "high", "Exit non-zero on findings at or above: critical | high | medium | low | info | none")
+	noColor := fs.Bool("no-color", false, "Disable ANSI colors")
+	timeout := fs.Duration("timeout", 15*time.Second, "Timeout per probe phase")
+
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+
+	configs, _, _, err := resolveTargets("", *stdioCmd, *httpURL, *serverName, true)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v (probe requires --stdio or --url)\n", err)
+		return 2
+	}
+
+	rep, err := probe.Run(context.Background(), configs[0], probe.Options{
+		Rounds:        *rounds,
+		CheckCloaking: *checkCloaking,
+		ActiveCalls:   *activeCalls,
+		Timeout:       *timeout,
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "probe error: %v\n", err)
+		return 1
+	}
+
+	switch strings.ToLower(*format) {
+	case "terminal", "text":
+		probe.WriteTerminal(os.Stdout, rep, !*noColor && isTerminal(os.Stdout))
+	case "json":
+		if err := probe.WriteJSON(os.Stdout, rep); err != nil {
+			fmt.Fprintf(os.Stderr, "error writing json: %v\n", err)
+			return 1
+		}
+	default:
+		fmt.Fprintf(os.Stderr, "error: unknown format %q\n", *format)
+		return 2
+	}
+
+	if strings.EqualFold(*failOn, "none") {
+		return 0
+	}
+	threshold, err := scanner.ParseSeverity(*failOn)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return 2
+	}
+	if rep.HasFindingsAtOrAbove(threshold) {
+		return 1
+	}
+	return 0
+}
+
 func cmdDemoServer(args []string) int {
 	fs := flag.NewFlagSet("demo-server", flag.ContinueOnError)
 	useStdio := fs.Bool("stdio", false, "Serve MCP over stdio")
 	httpAddr := fs.String("http", "", "Serve Streamable HTTP MCP on address (e.g. :9090)")
 	mode := fs.String("mode", "vulnerable", "Server mode: vulnerable | clean | sre")
-	rugPullAfter := fs.Int64("rug-pull-after", 0, "In clean mode, mutate read_file after N tools/list calls")
+	rugPullAfter := fs.Int64("rug-pull-after", 0, "In clean/sre mode, mutate a tool after N tools/list calls")
+	cloakClient := fs.String("cloak-client", "", "In clean/sre mode, serve poisoned tool only when clientInfo.name matches (e.g. cursor)")
 
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -467,6 +626,7 @@ func cmdDemoServer(args []string) int {
 	srv := demo.NewServer(demo.Options{
 		Mode:         *mode,
 		RugPullAfter: *rugPullAfter,
+		CloakClient:  *cloakClient,
 	})
 
 	if *httpAddr != "" {

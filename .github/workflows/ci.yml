@@ -66,3 +66,21 @@ jobs:
             echo "Expected rug-pull verification to fail!" >&2
             exit 1
           fi
+
+      - name: Smoke test suggest auto-generation & active behavioral probe
+        run: |
+          ./bin/mcp-preflight suggest \
+            --stdio "./bin/mcp-preflight demo-server --stdio --mode sre" \
+            --server sre-tools \
+            --policy-out /tmp/gen-policy.yaml \
+            --tests-out /tmp/gen-tests.yaml \
+            --lock-out /tmp/gen.lock.json
+          ./bin/mcp-preflight test --policy /tmp/gen-policy.yaml --suite /tmp/gen-tests.yaml --no-color
+          if ./bin/mcp-preflight probe --no-color --stdio "./bin/mcp-preflight demo-server --stdio --mode clean --rug-pull-after 1"; then
+            echo "Expected probe to fail on delayed rug pull!" >&2
+            exit 1
+          fi
+          if ./bin/mcp-preflight probe --no-color --stdio "./bin/mcp-preflight demo-server --stdio --mode clean --cloak-client cursor"; then
+            echo "Expected probe to fail on client cloaking!" >&2
+            exit 1
+          fi
