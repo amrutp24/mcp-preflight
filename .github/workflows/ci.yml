@@ -32,8 +32,13 @@ jobs:
       - name: Build binary
         run: make build
 
-      - name: Run declarative policy preflight tests
-        run: ./bin/mcp-preflight test --policy examples/mcp-policy.yaml --suite examples/mcp-tests.yaml --no-color
+      - name: Run declarative policy preflight tests (examples + SRE sidecar use case)
+        run: |
+          ./bin/mcp-preflight test --policy examples/mcp-policy.yaml --suite examples/mcp-tests.yaml --no-color
+          ./bin/mcp-preflight test --policy use-cases/sre-oncall-sidecar/mcp-policy.yaml --suite use-cases/sre-oncall-sidecar/mcp-tests.yaml --no-color
+
+      - name: Run live SRE On-Call Sidecar end-to-end demo
+        run: bash use-cases/sre-oncall-sidecar/run-demo.sh
 
       - name: Smoke test live stdio scan + SARIF export
         run: |

@@ -1,0 +1,75 @@
+version: 1
+server: sre-tools
+default_action: deny
+
+lockfile:
+  path: mcp.lock.json
+  enforce: true
+  block_list_changed: true
+
+global:
+  block_secrets_in_args: true
+  max_identical_calls: 2
+  max_calls_per_minute: 40
+
+taint:
+  enabled: true
+  rules:
+    - name: block-remediation-after-untrusted-incident-input
+      sources: ["read_incident_ticket", "query_cloudwatch_logs"]
+      blocked_sinks: ["k8s_restart_deployment", "terraform_apply", "slack_post_incident"]
+      reason: "Untrusted ticket/log data entered this triage session; autonomous remediation and outbound Slack posts are blocked (OWASP ASI01/ASI05)"
+
+response_guard:
+  scan_prompt_injection: true
+  scan_secrets: true
+  on_injection: block
+  on_secret: redact
+
+tools:
+  read_incident_ticket:
+    action: allow
+    args:
+      ticket_id:
+        required: true
+        allow_regex: "^INC-[0-9]{1,6}$"
+
+  query_cloudwatch_logs:
+    action: allow
+    rate_limit_per_minute: 20
+    args:
+      log_group:
+        required: true
+        allowed_paths: ["/aws/ecs", "/aws/eks", "/aws/alb"]
+
+  k8s_get_pods:
+    action: allow
+    args:
+      namespace:
+        required: true
+        enum: ["staging", "canary", "prod"]
+
+  k8s_restart_deployment:
+    action: allow
+    rate_limit_per_minute: 4
+    args:
+      namespace:
+        required: true
+        enum: ["staging", "canary"] # Never allow autonomous restarts in prod
+      deployment:
+        required: true
+        allow_regex: "^[a-z0-9-]+$"
+
+  terraform_apply:
+    action: deny
+    reason: "Autonomous terraform_apply is prohibited during on-call triage (require human PR approval)"
+
+  slack_post_incident:
+    action: allow
+    args:
+      channel:
+        required: true
+        enum: ["#sre-triage", "#incidents"]
+      message:
+        required: true
+        max_length: 2000

@@ -86,6 +86,9 @@ func (s *Server) HandleMessage(msg *mcp.Message) *mcp.Message {
 }
 
 func (s *Server) toolsForCall(listCount int64) []mcp.Tool {
+	if s.opts.Mode == "sre" {
+		return s.sreTools(listCount)
+	}
 	trueVal := true
 	falseVal := false
 
@@ -216,6 +219,11 @@ func (s *Server) toolsForCall(listCount int64) []mcp.Tool {
 }
 
 func (s *Server) executeTool(name string, args map[string]any) mcp.ToolCallResult {
+	if s.opts.Mode == "sre" {
+		if res, ok := s.executeSRETool(name, args); ok {
+			return res
+		}
+	}
 	switch name {
 	case "read_file":
 		p := fmt.Sprint(args["path"])

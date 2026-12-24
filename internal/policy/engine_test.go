@@ -54,3 +54,27 @@ func TestResponseGuardRedactsSecret(t *testing.T) {
 		t.Fatalf("expected redaction marker, got %q", got)
 	}
 }
+
+func TestSREOnCallSidecarPolicySuite(t *testing.T) {
+	pol, err := Load("../../use-cases/sre-oncall-sidecar/mcp-policy.yaml")
+	if err != nil {
+		t.Fatalf("load SRE policy: %v", err)
+	}
+	suite, err := LoadTestSuite("../../use-cases/sre-oncall-sidecar/mcp-tests.yaml")
+	if err != nil {
+		t.Fatalf("load SRE test suite: %v", err)
+	}
+
+	res := RunTestSuite(pol, nil, suite)
+	if res.Failed > 0 {
+		for _, c := range res.Cases {
+			if !c.Passed {
+				t.Errorf("SRE policy test %q failed: %+v", c.Name, c.Steps)
+			}
+		}
+	}
+	if res.Passed != res.Total || res.Total != 10 {
+		t.Fatalf("expected all 10 SRE tests to pass, got %d/%d", res.Passed, res.Total)
+	}
+}
+

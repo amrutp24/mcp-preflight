@@ -457,7 +457,7 @@ func cmdDemoServer(args []string) int {
 	fs := flag.NewFlagSet("demo-server", flag.ContinueOnError)
 	useStdio := fs.Bool("stdio", false, "Serve MCP over stdio")
 	httpAddr := fs.String("http", "", "Serve Streamable HTTP MCP on address (e.g. :9090)")
-	mode := fs.String("mode", "vulnerable", "Server mode: vulnerable | clean")
+	mode := fs.String("mode", "vulnerable", "Server mode: vulnerable | clean | sre")
 	rugPullAfter := fs.Int64("rug-pull-after", 0, "In clean mode, mutate read_file after N tools/list calls")
 
 	if err := fs.Parse(args); err != nil {

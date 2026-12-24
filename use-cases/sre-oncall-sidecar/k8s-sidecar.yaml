@@ -1,0 +1,98 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sre-mcp-preflight-config
+  namespace: sre-agents
+data:
+  # Mount your CI-verified mcp-policy.yaml and mcp.lock.json here.
+  # Generate via:
+  #   kubectl create configmap sre-mcp-preflight-config \
+  #     --from-file=mcp-policy.yaml=use-cases/sre-oncall-sidecar/mcp-policy.yaml \
+  #     --from-file=mcp.lock.json=mcp.lock.json -n sre-agents
+  README: "Replace with kubectl create configmap from mcp-policy.yaml and mcp.lock.json"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sre-mcp-server
+  namespace: sre-agents
+  labels:
+    app: sre-mcp-server
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sre-mcp-server
+  template:
+    metadata:
+      labels:
+        app: sre-mcp-server
+    spec:
+      containers:
+        # 1. Upstream MCP server bound ONLY to pod localhost (never exposed directly to agents).
+        - name: mcp-server
+          image: ghcr.io/amrutp24/mcp-preflight:latest
+          args:
+            - demo-server
+            - --mode=sre
+            - --http=127.0.0.1:9090
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+
+        # 2. Out-of-band mcp-preflight policy proxy sidecar (the ONLY exposed port).
+        - name: mcp-preflight-proxy
+          image: ghcr.io/amrutp24/mcp-preflight:latest
+          args:
+            - proxy
+            - --policy=/etc/mcp-preflight/mcp-policy.yaml
+            - --lock=/etc/mcp-preflight/mcp.lock.json
+            - --server=sre-tools
+            - --audit-log=/var/log/mcp-preflight/audit.jsonl
+            - --listen=:8787
+            - --upstream=http://127.0.0.1:9090/mcp
+          ports:
+            - name: mcp-http
+              containerPort: 8787
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8787
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8787
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: policy-config
+              mountPath: /etc/mcp-preflight
+              readOnly: true
+            - name: audit-logs
+              mountPath: /var/log/mcp-preflight
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: policy-config
+          configMap:
+            name: sre-mcp-preflight-config
+        - name: audit-logs
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sre-mcp-proxy
+  namespace: sre-agents
+spec:
+  selector:
+    app: sre-mcp-server
+  ports:
+    - name: mcp-http
+      port: 8787
+      targetPort: 8787
