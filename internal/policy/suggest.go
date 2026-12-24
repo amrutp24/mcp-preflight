@@ -32,13 +32,13 @@ type SuggestSummary struct {
 
 var (
 	suggestDenyToolRe   = regexp.MustCompile(`(?i)(shell|exec|bash|terminal|run_command|run_code|eval|subprocess|terraform_apply|kubectl_apply|drop_table|delete_database|wipe|destroy)`)
-	suggestPathArgRe    = regexp.MustCompile(`(?i)^(path|file|file_path|filepath|dir|directory|folder|target_path)$`)
+	suggestPathArgRe    = regexp.MustCompile(`(?i)^(path|paths|file|files|file_path|filepath|dir|directory|folder|target_path|source|destination|src|dst|dest)$`)
 	suggestLogGroupRe   = regexp.MustCompile(`(?i)^(log_group|log_group_name|log_path)$`)
 	suggestURLArgRe     = regexp.MustCompile(`(?i)^(url|uri|endpoint|href|webhook_url|link)$`)
 	suggestEmailArgRe   = regexp.MustCompile(`(?i)^(to|email|recipient|recipients)$`)
 	suggestNamespaceRe  = regexp.MustCompile(`(?i)^(namespace|ns|env|environment|stage)$`)
 	suggestChannelArgRe = regexp.MustCompile(`(?i)^(channel|room|slack_channel)$`)
-	suggestDestructive  = regexp.MustCompile(`(?i)(restart|delete|remove|write|edit|modify|update|deploy|apply|patch|scale|kill|stop)`)
+	suggestDestructive  = regexp.MustCompile(`(?i)(restart|delete|remove|write|edit|modify|update|deploy|apply|patch|scale|kill|stop|move)`)
 )
 
 // Suggest inspects a server's live or configured tools and synthesizes a least-privilege Policy
@@ -129,6 +129,7 @@ func Suggest(serverName string, tools []mcp.Tool, lockPath string) *SuggestResul
 
 		for _, pn := range propNames {
 			propMap, _ := props[pn].(map[string]any)
+			isArray := propMap != nil && propMap["type"] == "array"
 			ar := ArgRule{Required: reqSet[pn]}
 			hasConstraint := false
 
@@ -139,7 +140,11 @@ func Suggest(serverName string, tools []mcp.Tool, lockPath string) *SuggestResul
 			} else if suggestPathArgRe.MatchString(pn) {
 				ar.AllowedPaths = []string{"/workspace", "/tmp/safe"}
 				ar.DeniedPaths = []string{"~/.ssh", "/etc", ".env", "*.pem", "*.key"}
-				safeArgs[pn] = "/workspace/README.md"
+				if isArray {
+					safeArgs[pn] = []any{"/workspace/README.md"}
+				} else {
+					safeArgs[pn] = "/workspace/README.md"
+				}
 				hasConstraint = true
 			} else if suggestLogGroupRe.MatchString(pn) {
 				ar.AllowedPaths = []string{"/aws/ecs", "/aws/eks", "/aws/alb"}
@@ -168,7 +173,11 @@ func Suggest(serverName string, tools []mcp.Tool, lockPath string) *SuggestResul
 				hasConstraint = true
 			} else if reqSet[pn] {
 				ar.MaxLength = 4096
-				safeArgs[pn] = sampleValueForArg(pn)
+				if isArray {
+					safeArgs[pn] = []any{sampleValueForArg(pn)}
+				} else {
+					safeArgs[pn] = sampleValueForArg(pn)
+				}
 				hasConstraint = true
 			}
 
@@ -266,7 +275,11 @@ func Suggest(serverName string, tools []mcp.Tool, lockPath string) *SuggestResul
 			ar := tr.Args[an]
 			if len(ar.AllowedPaths) > 0 {
 				bad := cloneMap(safe)
-				bad[an] = ar.AllowedPaths[0] + "/../../etc/passwd"
+				if _, isArr := safe[an].([]any); isArr {
+					bad[an] = []any{ar.AllowedPaths[0] + "/README.md", ar.AllowedPaths[0] + "/../../etc/passwd"}
+				} else {
+					bad[an] = ar.AllowedPaths[0] + "/../../etc/passwd"
+				}
 				suite.Tests = append(suite.Tests, TestCase{
 					Name: fmt.Sprintf("Block path traversal on %s.%s", at.Name, an),
 					Steps: []TestStep{{

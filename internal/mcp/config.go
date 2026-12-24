@@ -110,26 +110,43 @@ func ParseConfigBytes(data []byte) ([]ServerConfig, error) {
 	return out, nil
 }
 
-// DiscoverDefaultConfigs checks common local paths for MCP client configurations.
+// DiscoverDefaultConfigs checks common local paths for MCP client configurations
+// (Cursor, VS Code, Claude Desktop, Claude Code, Windsurf, and project .mcp.json).
 func DiscoverDefaultConfigs() []string {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return nil
-	}
 	candidates := []string{
 		filepath.Join(".", ".cursor", "mcp.json"),
 		filepath.Join(".", ".vscode", "mcp.json"),
 		filepath.Join(".", ".mcp.json"),
-		filepath.Join(home, ".cursor", "mcp.json"),
-		filepath.Join(home, ".claude.json"),
-		filepath.Join(home, ".config", "Claude", "claude_desktop_config.json"),
-		filepath.Join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json"),
 	}
+	if home, err := os.UserHomeDir(); err == nil {
+		candidates = append(candidates,
+			filepath.Join(home, ".cursor", "mcp.json"),
+			filepath.Join(home, ".claude.json"),
+			filepath.Join(home, ".claude", "settings.json"),
+			filepath.Join(home, ".codeium", "windsurf", "mcp_config.json"),
+			filepath.Join(home, ".config", "Claude", "claude_desktop_config.json"),
+			filepath.Join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json"),
+		)
+	}
+	if appData := os.Getenv("APPDATA"); appData != "" {
+		candidates = append(candidates, filepath.Join(appData, "Claude", "claude_desktop_config.json"))
+	}
+
+	seen := make(map[string]bool)
 	var found []string
 	for _, p := range candidates {
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			abs = p
+		}
+		if seen[abs] {
+			continue
+		}
 		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			seen[abs] = true
 			found = append(found, p)
 		}
 	}
 	return found
 }
+

@@ -67,11 +67,22 @@ MCP servers sit directly inside an LLM's trusted tool context. Every connected s
 
 ---
 
-## Quickstart
+## Quickstart (5 seconds on your own machine)
+
+```bash
+go install github.com/amrutp24/mcp-preflight/cmd/mcp-preflight@latest
+
+# Auto-discovers and audits your local Cursor, VS Code, Claude Desktop, Claude Code, and Windsurf MCP configs:
+mcp-preflight scan
+```
+
+Or build from source:
 
 ```bash
 make build
 ```
+
+*Ran it on your config and hit a false positive, missed threat, or rough edge? [Open a quick feedback issue](https://github.com/amrutp24/mcp-preflight/issues/new/choose).*
 
 ### 1. Audit the built-in intentionally vulnerable MCP server (live over stdio)
 

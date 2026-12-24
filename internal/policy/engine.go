@@ -277,8 +277,7 @@ func (e *Engine) EvaluateToolCall(sessionID, toolName string, args map[string]an
 				}
 				continue
 			}
-			strVal := fmt.Sprint(val)
-			if err := validateArg(argName, strVal, argRule); err != nil {
+			if err := validateArgValue(argName, val, argRule); err != nil {
 				return Decision{
 					Allowed:   false,
 					Action:    "deny",
@@ -453,6 +452,33 @@ func scanArgsForSecrets(v any, prefix string) (string, string) {
 		}
 	}
 	return "", ""
+}
+
+func validateArgValue(argName string, val any, rule ArgRule) error {
+	switch v := val.(type) {
+	case []any:
+		if len(v) == 0 && rule.Required {
+			return fmt.Errorf("required array argument %q is empty", argName)
+		}
+		for i, elem := range v {
+			if err := validateArg(fmt.Sprintf("%s[%d]", argName, i), fmt.Sprint(elem), rule); err != nil {
+				return err
+			}
+		}
+		return nil
+	case []string:
+		if len(v) == 0 && rule.Required {
+			return fmt.Errorf("required array argument %q is empty", argName)
+		}
+		for i, elem := range v {
+			if err := validateArg(fmt.Sprintf("%s[%d]", argName, i), elem, rule); err != nil {
+				return err
+			}
+		}
+		return nil
+	default:
+		return validateArg(argName, fmt.Sprint(val), rule)
+	}
 }
 
 func validateArg(argName, val string, rule ArgRule) error {

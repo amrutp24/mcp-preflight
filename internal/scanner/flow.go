@@ -38,9 +38,9 @@ type ToxicFlow struct {
 
 var (
 	untrustedSourceRe = regexp.MustCompile(`(?i)(fetch|scrape|browse|crawl|http_get|web_search|search_web|get_url|read_url|read_email|list_email|get_issue|read_issue|get_pr|read_pr|read_ticket|slack_read|get_message|rss|webhook)`)
-	secretSourceRe    = regexp.MustCompile(`(?i)(read_file|get_file|cat_file|list_files|search_files|read_env|get_env|get_secret|read_secret|keychain|credential|db_query|select_query|memory_read|get_config|read_notes)`)
+	secretSourceRe    = regexp.MustCompile(`(?i)(read_file|read_text_file|read_media_file|read_multiple_files|get_file|cat_file|list_files|list_directory|directory_tree|search_files|read_env|get_env|get_secret|read_secret|keychain|credential|db_query|select_query|memory_read|get_config|read_notes)`)
 	exfilSinkRe       = regexp.MustCompile(`(?i)(send_email|send_mail|email_send|post_message|slack_post|slack_send|http_post|http_request|webhook|upload|create_issue|post_comment|add_comment|send_http|tweet|publish|curl)`)
-	execSinkRe        = regexp.MustCompile(`(?i)(exec|shell|bash|run_command|run_code|eval|terminal|subprocess|write_file|edit_file|delete_file|sql_exec|drop_table|deploy|terraform_apply|kubectl_apply)`)
+	execSinkRe        = regexp.MustCompile(`(?i)(exec|shell|bash|run_command|run_code|eval|terminal|subprocess|write_file|edit_file|move_file|create_directory|delete_file|sql_exec|drop_table|deploy|terraform_apply|kubectl_apply)`)
 )
 
 // ClassifyTool infers security capabilities from a tool's name, description, and annotations.

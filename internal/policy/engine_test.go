@@ -78,3 +78,49 @@ func TestSREOnCallSidecarPolicySuite(t *testing.T) {
 	}
 }
 
+func TestArrayPathJailBlocksSecondElementBypass(t *testing.T) {
+	pol := &Policy{
+		Version:       1,
+		Server:        "filesystem",
+		DefaultAction: "deny",
+		Tools: map[string]ToolRule{
+			"read_multiple_files": {
+				Action: "allow",
+				Args: map[string]ArgRule{
+					"paths": {
+						Required:     true,
+						AllowedPaths: []string{"/workspace"},
+						DeniedPaths:  []string{"~/.ssh", "/etc", ".env"},
+					},
+				},
+			},
+		},
+	}
+	eng := NewEngine(pol, nil, "filesystem")
+
+	// Safe array of paths -> allowed
+	okDec := eng.EvaluateToolCall("s1", "read_multiple_files", map[string]any{
+		"paths": []any{"/workspace/a.txt", "/workspace/b.txt"},
+	})
+	if !okDec.Allowed {
+		t.Fatalf("expected safe paths array to be allowed, got: %+v", okDec)
+	}
+
+	// Second element escapes /workspace -> MUST be denied!
+	badDec := eng.EvaluateToolCall("s1", "read_multiple_files", map[string]any{
+		"paths": []any{"/workspace/a.txt", "/workspace/../../etc/passwd"},
+	})
+	if badDec.Allowed {
+		t.Fatalf("expected array path traversal bypass to be blocked, got: %+v", badDec)
+	}
+
+	// Second element targets .env inside /workspace -> MUST be denied!
+	envDec := eng.EvaluateToolCall("s1", "read_multiple_files", map[string]any{
+		"paths": []any{"/workspace/a.txt", "/workspace/.env"},
+	})
+	if envDec.Allowed {
+		t.Fatalf("expected .env inside paths array to be blocked, got: %+v", envDec)
+	}
+}
+
+

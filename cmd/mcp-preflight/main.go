@@ -109,10 +109,39 @@ func cmdScan(args []string) int {
 		return 2
 	}
 
-	configs, artifactURI, shouldLive, err := resolveTargets(*configPath, *stdioCmd, *httpURL, *serverName, *live)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		return 2
+	var (
+		configs     []mcp.ServerConfig
+		artifactURI string
+		shouldLive  bool
+		err         error
+	)
+
+	if *configPath == "" && *stdioCmd == "" && *httpURL == "" {
+		discovered := mcp.DiscoverDefaultConfigs()
+		var loadedFiles []string
+		for _, p := range discovered {
+			cfgs, parseErr := mcp.ParseConfigFile(p)
+			if parseErr != nil || len(cfgs) == 0 {
+				continue
+			}
+			loadedFiles = append(loadedFiles, p)
+			configs = append(configs, cfgs...)
+		}
+		if len(configs) == 0 {
+			fmt.Fprintln(os.Stderr, "No local MCP configs found (.cursor/mcp.json, .vscode/mcp.json, .mcp.json, ~/.claude.json, Claude Desktop, Windsurf).")
+			fmt.Fprintln(os.Stderr, "Run with --config <path>, --stdio \"<cmd>\", or --url <http-url>.")
+			fmt.Fprintln(os.Stderr, "Try the built-in demo: mcp-preflight scan --stdio \"mcp-preflight demo-server --stdio\"")
+			return 0
+		}
+		fmt.Fprintf(os.Stderr, "[mcp-preflight] Auto-discovered %d MCP config(s): %s\n", len(loadedFiles), strings.Join(loadedFiles, ", "))
+		artifactURI = loadedFiles[0]
+		shouldLive = *live
+	} else {
+		configs, artifactURI, shouldLive, err = resolveTargets(*configPath, *stdioCmd, *httpURL, *serverName, *live)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			return 2
+		}
 	}
 
 	ctx := context.Background()
