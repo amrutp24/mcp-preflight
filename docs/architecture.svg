@@ -1,214 +1,185 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 780" width="1280" height="780" role="img" aria-label="mcp-preflight System Architecture Diagram">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" role="img" aria-label="mcp-preflight System Architecture Diagram">
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0b1120"/>
-      <stop offset="100%" stop-color="#111827"/>
-    </linearGradient>
-    <linearGradient id="accentCyan" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#06b6d4"/>
-      <stop offset="100%" stop-color="#3b82f6"/>
-    </linearGradient>
-    <linearGradient id="accentAmber" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#f59e0b"/>
-      <stop offset="100%" stop-color="#ef4444"/>
-    </linearGradient>
-    <linearGradient id="accentGreen" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#10b981"/>
-      <stop offset="100%" stop-color="#06b6d4"/>
-    </linearGradient>
-    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#334155"/>
     </marker>
-    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1d4ed8"/>
     </marker>
-    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    <marker id="arrowRust" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#b45309"/>
     </marker>
-    <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
-    </marker>
-    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
-      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.35"/>
-    </filter>
     <style>
-      .font { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     </style>
   </defs>
 
-  <!-- Canvas Background -->
-  <rect width="1280" height="780" rx="18" fill="url(#bgGrad)"/>
-
-  <!-- Subtle Grid Dots -->
-  <g fill="#1e293b" opacity="0.55">
-    <circle cx="40" cy="40" r="1.5"/><circle cx="120" cy="40" r="1.5"/><circle cx="200" cy="40" r="1.5"/>
-    <circle cx="1080" cy="40" r="1.5"/><circle cx="1160" cy="40" r="1.5"/><circle cx="1240" cy="40" r="1.5"/>
-  </g>
+  <!-- Clean White Canvas -->
+  <rect width="1280" height="760" fill="#ffffff"/>
+  <rect x="0.5" y="0.5" width="1279" height="759" fill="none" stroke="#e2e8f0" stroke-width="1"/>
 
   <!-- Header -->
-  <text x="44" y="50" class="font" font-size="28" font-weight="800" fill="#f8fafc" letter-spacing="-0.5">mcp-preflight</text>
-  <rect x="242" y="28" width="166" height="26" rx="13" fill="#0f2942" stroke="#38bdf8" stroke-width="1"/>
-  <text x="325" y="45" text-anchor="middle" class="mono" font-size="12" font-weight="600" fill="#38bdf8">OFFLINE GO BINARY</text>
-  <text x="44" y="76" class="font" font-size="14" fill="#94a3b8">System Architecture — CI Preflight Control Plane + Out-of-Band Runtime Policy Proxy (OWASP Agentic Top 10: ASI01–ASI10)</text>
+  <text x="40" y="46" class="sans" font-size="24" font-weight="700" fill="#0f172a" letter-spacing="-0.4">mcp-preflight — Architecture</text>
+  <text x="40" y="69" class="sans" font-size="13.5" fill="#475569">Offline single-binary Go CLI for MCP preflight auditing, schema pinning, and out-of-band runtime policy enforcement</text>
+  <line x1="40" y1="86" x2="1240" y2="86" stroke="#e2e8f0" stroke-width="1"/>
 
   <!-- ===================================================================== -->
-  <!-- TOP BAND: CI / PREFLIGHT CONTROL PLANE                                -->
+  <!-- SECTION 1: PREFLIGHT / CI CONTROL PLANE                               -->
   <!-- ===================================================================== -->
-  <rect x="36" y="98" width="1208" height="208" rx="14" fill="#0f172a" stroke="#1e3a5f" stroke-width="1.5" filter="url(#cardShadow)"/>
-  <rect x="36" y="98" width="1208" height="32" rx="14" fill="#132238"/>
-  <rect x="36" y="116" width="1208" height="14" fill="#132238"/>
-  <text x="54" y="119" class="mono" font-size="12" font-weight="700" fill="#38bdf8">1. CI &amp; DEVELOPER PREFLIGHT PLANE  (Before Agents Connect — Zero Cloud API Required)</text>
+  <rect x="40" y="106" width="1200" height="202" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="58" y="130" class="mono" font-size="11.5" font-weight="700" fill="#334155">1. PREFLIGHT &amp; CI PLANE  (offline static + live checks before agents connect)</text>
 
   <!-- Card 1: scan -->
-  <rect x="56" y="146" width="212" height="140" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
-  <rect x="56" y="146" width="212" height="4" rx="2" fill="url(#accentCyan)"/>
-  <text x="72" y="174" class="mono" font-size="15" font-weight="700" fill="#f8fafc">scan</text>
-  <text x="254" y="173" text-anchor="end" class="mono" font-size="10.5" fill="#38bdf8">scanner</text>
-  <text x="72" y="198" class="font" font-size="12" fill="#cbd5e1">• Auto-discovers local configs</text>
-  <text x="72" y="217" class="font" font-size="12" fill="#cbd5e1">• Tool poisoning &amp; hidden Unicode</text>
-  <text x="72" y="236" class="font" font-size="12" fill="#cbd5e1">• Cross-server Lethal Trifecta</text>
-  <text x="72" y="255" class="font" font-size="12" fill="#cbd5e1">• Terminal / JSON / SARIF 2.1.0</text>
-  <text x="72" y="274" class="mono" font-size="10" fill="#94a3b8">ASI01–ASI07 · Code Scanning</text>
+  <rect x="58" y="146" width="218" height="142" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="74" y="172" class="mono" font-size="14" font-weight="700" fill="#0f172a">scan</text>
+  <text x="262" y="171" text-anchor="end" class="mono" font-size="10.5" fill="#64748b">internal/scanner</text>
+  <line x1="74" y1="182" x2="262" y2="182" stroke="#f1f5f9" stroke-width="1"/>
+  <text x="74" y="202" class="sans" font-size="12" fill="#334155">Auto-discovers local configs</text>
+  <text x="74" y="220" class="sans" font-size="12" fill="#334155">Tool poisoning &amp; hidden Unicode</text>
+  <text x="74" y="238" class="sans" font-size="12" fill="#334155">Cross-server toxic-flow graph</text>
+  <text x="74" y="256" class="sans" font-size="12" fill="#334155">Terminal / JSON / SARIF 2.1.0</text>
+  <text x="74" y="276" class="mono" font-size="10" fill="#64748b">OWASP ASI01–ASI07</text>
 
   <!-- Card 2: probe -->
-  <rect x="288" y="146" width="218" height="140" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
-  <rect x="288" y="146" width="218" height="4" rx="2" fill="url(#accentAmber)"/>
-  <text x="304" y="174" class="mono" font-size="15" font-weight="700" fill="#f8fafc">probe</text>
-  <text x="492" y="173" text-anchor="end" class="mono" font-size="10.5" fill="#fbbf24">probe</text>
-  <text x="304" y="198" class="font" font-size="12" fill="#cbd5e1">• Multi-round delayed rug pulls</text>
-  <text x="304" y="217" class="font" font-size="12" fill="#cbd5e1">• Client-identity cloaking check</text>
-  <text x="304" y="236" class="font" font-size="12" fill="#cbd5e1">  (auditor vs cursor / claude)</text>
-  <text x="304" y="255" class="font" font-size="12" fill="#cbd5e1">• Safe read-only response fuzzing</text>
-  <text x="304" y="274" class="mono" font-size="10" fill="#94a3b8">PROBE-001..005 · Behavioral</text>
+  <rect x="294" y="146" width="218" height="142" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="310" y="172" class="mono" font-size="14" font-weight="700" fill="#0f172a">probe</text>
+  <text x="498" y="171" text-anchor="end" class="mono" font-size="10.5" fill="#64748b">internal/probe</text>
+  <line x1="310" y1="182" x2="498" y2="182" stroke="#f1f5f9" stroke-width="1"/>
+  <text x="310" y="202" class="sans" font-size="12" fill="#334155">Multi-round delayed rug pulls</text>
+  <text x="310" y="220" class="sans" font-size="12" fill="#334155">Client-identity cloaking check</text>
+  <text x="310" y="238" class="sans" font-size="12" fill="#64748b">(auditor vs cursor / claude)</text>
+  <text x="310" y="256" class="sans" font-size="12" fill="#334155">Opt-in read-only response probes</text>
+  <text x="310" y="276" class="mono" font-size="10" fill="#64748b">PROBE-001..005</text>
 
   <!-- Card 3: suggest -->
-  <rect x="526" y="146" width="218" height="140" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
-  <rect x="526" y="146" width="218" height="4" rx="2" fill="url(#accentGreen)"/>
-  <text x="542" y="174" class="mono" font-size="15" font-weight="700" fill="#f8fafc">suggest</text>
-  <text x="730" y="173" text-anchor="end" class="mono" font-size="10.5" fill="#34d399">policy</text>
-  <text x="542" y="198" class="font" font-size="12" fill="#cbd5e1">• Inspects live tool schemas</text>
-  <text x="542" y="217" class="font" font-size="12" fill="#cbd5e1">• Auto-generates least-privilege</text>
-  <text x="542" y="236" class="font" font-size="12" fill="#cbd5e1">  policy + taint rules + path jails</text>
-  <text x="542" y="255" class="font" font-size="12" fill="#cbd5e1">• Synthesizes CI attack test suite</text>
-  <text x="542" y="274" class="mono" font-size="10" fill="#94a3b8">-> policy + tests + lockfile</text>
+  <rect x="530" y="146" width="218" height="142" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="546" y="172" class="mono" font-size="14" font-weight="700" fill="#0f172a">suggest</text>
+  <text x="734" y="171" text-anchor="end" class="mono" font-size="10.5" fill="#64748b">internal/policy</text>
+  <line x1="546" y1="182" x2="734" y2="182" stroke="#f1f5f9" stroke-width="1"/>
+  <text x="546" y="202" class="sans" font-size="12" fill="#334155">Inspects live tool schemas</text>
+  <text x="546" y="220" class="sans" font-size="12" fill="#334155">Generates least-privilege policy</text>
+  <text x="546" y="238" class="sans" font-size="12" fill="#334155">Wires path jails + taint rules</text>
+  <text x="546" y="256" class="sans" font-size="12" fill="#334155">Synthesizes CI attack test suite</text>
+  <text x="546" y="276" class="mono" font-size="10" fill="#1d4ed8">out: mcp-policy.yaml + tests</text>
 
   <!-- Card 4: lock / verify -->
-  <rect x="764" y="146" width="218" height="140" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
-  <rect x="764" y="146" width="218" height="4" rx="2" fill="#818cf8"/>
-  <text x="780" y="174" class="mono" font-size="14.5" font-weight="700" fill="#f8fafc">lock / verify</text>
-  <text x="968" y="173" text-anchor="end" class="mono" font-size="10.5" fill="#a5b4fc">lockfile</text>
-  <text x="780" y="198" class="font" font-size="12" fill="#cbd5e1">• Canonical SHA-256 hashing</text>
-  <text x="780" y="217" class="font" font-size="12" fill="#cbd5e1">• Pins tool desc + input schema</text>
-  <text x="780" y="236" class="font" font-size="12" fill="#cbd5e1">• Semantic line-by-line drift diff</text>
-  <text x="780" y="255" class="font" font-size="12" fill="#cbd5e1">• Fails CI on unapproved edits</text>
-  <text x="780" y="274" class="mono" font-size="10" fill="#94a3b8">-> mcp.lock.json · Anti-Rug-Pull</text>
+  <rect x="766" y="146" width="218" height="142" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="782" y="172" class="mono" font-size="14" font-weight="700" fill="#0f172a">lock / verify</text>
+  <text x="970" y="171" text-anchor="end" class="mono" font-size="10.5" fill="#64748b">lockfile</text>
+  <line x1="782" y1="182" x2="970" y2="182" stroke="#f1f5f9" stroke-width="1"/>
+  <text x="782" y="202" class="sans" font-size="12" fill="#334155">Canonical SHA-256 tool digests</text>
+  <text x="782" y="220" class="sans" font-size="12" fill="#334155">Pins description + input schema</text>
+  <text x="782" y="238" class="sans" font-size="12" fill="#334155">Line-by-line semantic drift diff</text>
+  <text x="782" y="256" class="sans" font-size="12" fill="#334155">Fails CI on unapproved edits</text>
+  <text x="782" y="276" class="mono" font-size="10" fill="#1d4ed8">out: mcp.lock.json</text>
 
   <!-- Card 5: test -->
-  <rect x="1002" y="146" width="222" height="140" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
-  <rect x="1002" y="146" width="222" height="4" rx="2" fill="#34d399"/>
-  <text x="1018" y="174" class="mono" font-size="15" font-weight="700" fill="#f8fafc">test</text>
-  <text x="1210" y="173" text-anchor="end" class="mono" font-size="10.5" fill="#34d399">simulator</text>
-  <text x="1018" y="198" class="font" font-size="12" fill="#cbd5e1">• Declarative CI policy suite</text>
-  <text x="1018" y="217" class="font" font-size="12" fill="#cbd5e1">• Single &amp; multi-step taint chains</text>
-  <text x="1018" y="236" class="font" font-size="12" fill="#cbd5e1">• Tests path/SSRF/loop/redaction</text>
-  <text x="1018" y="255" class="font" font-size="12" fill="#cbd5e1">• Zero LLM tokens spent in CI</text>
-  <text x="1018" y="274" class="mono" font-size="10" fill="#94a3b8">Exact same Engine as proxy</text>
+  <rect x="1002" y="146" width="220" height="142" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="1018" y="172" class="mono" font-size="14" font-weight="700" fill="#0f172a">test</text>
+  <text x="1208" y="171" text-anchor="end" class="mono" font-size="10.5" fill="#64748b">simulator</text>
+  <line x1="1018" y1="182" x2="1208" y2="182" stroke="#f1f5f9" stroke-width="1"/>
+  <text x="1018" y="202" class="sans" font-size="12" fill="#334155">Declarative CI policy suite</text>
+  <text x="1018" y="220" class="sans" font-size="12" fill="#334155">Single &amp; multi-step taint chains</text>
+  <text x="1018" y="238" class="sans" font-size="12" fill="#334155">Tests path / SSRF / loop / redact</text>
+  <text x="1018" y="256" class="sans" font-size="12" fill="#334155">Zero LLM calls required in CI</text>
+  <text x="1018" y="276" class="mono" font-size="10" fill="#64748b">Shared Engine with proxy</text>
 
-  <!-- Artifacts flowing down from Control Plane to Runtime Plane -->
-  <line x1="635" y1="286" x2="635" y2="352" stroke="#34d399" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrowGreen)"/>
-  <rect x="554" y="313" width="162" height="22" rx="6" fill="#064e3b" stroke="#34d399" stroke-width="1"/>
-  <text x="635" y="328" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#a7f3d0">mcp-policy.yaml</text>
+  <!-- Connectors from Preflight to Runtime -->
+  <line x1="639" y1="288" x2="639" y2="360" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowBlue)"/>
+  <rect x="568" y="317" width="142" height="22" rx="3" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="639" y="332" text-anchor="middle" class="mono" font-size="11" fill="#1e40af">mcp-policy.yaml</text>
 
-  <line x1="873" y1="286" x2="873" y2="352" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrowPurple)"/>
-  <rect x="803" y="313" width="140" height="22" rx="6" fill="#2e1065" stroke="#a78bfa" stroke-width="1"/>
-  <text x="873" y="328" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#ddd6fe">mcp.lock.json</text>
+  <line x1="875" y1="288" x2="875" y2="360" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowBlue)"/>
+  <rect x="812" y="317" width="126" height="22" rx="3" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="875" y="332" text-anchor="middle" class="mono" font-size="11" fill="#1e40af">mcp.lock.json</text>
 
   <!-- ===================================================================== -->
-  <!-- BOTTOM BAND: OUT-OF-BAND RUNTIME POLICY PROXY                         -->
+  <!-- SECTION 2: RUNTIME POLICY PROXY DATA PLANE                            -->
   <!-- ===================================================================== -->
-  <rect x="36" y="356" width="1208" height="392" rx="14" fill="#0f172a" stroke="#1e3a5f" stroke-width="1.5" filter="url(#cardShadow)"/>
-  <rect x="36" y="356" width="1208" height="32" rx="14" fill="#132238"/>
-  <rect x="36" y="374" width="1208" height="14" fill="#132238"/>
-  <text x="54" y="377" class="mono" font-size="12" font-weight="700" fill="#34d399">2. OUT-OF-BAND RUNTIME DATA PLANE  (mcp-preflight proxy — Stdio Wrapper or Kubernetes / ECS Streamable HTTP Sidecar)</text>
+  <rect x="40" y="364" width="1200" height="360" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="58" y="388" class="mono" font-size="11.5" font-weight="700" fill="#334155">2. RUNTIME DATA PLANE  (mcp-preflight proxy — stdio wrapper or Kubernetes / ECS Streamable HTTP sidecar)</text>
 
   <!-- Left: AI Agent / Client -->
-  <rect x="56" y="424" width="186" height="176" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
-  <text x="149" y="454" text-anchor="middle" class="font" font-size="15" font-weight="700" fill="#f8fafc">AI Agent / Client</text>
-  <text x="149" y="476" text-anchor="middle" class="font" font-size="12" fill="#94a3b8">Cursor · Claude Code</text>
-  <text x="149" y="494" text-anchor="middle" class="font" font-size="12" fill="#94a3b8">On-Call SRE Agent</text>
-  <text x="149" y="512" text-anchor="middle" class="font" font-size="12" fill="#94a3b8">Bedrock AgentCore</text>
-  <rect x="74" y="532" width="150" height="50" rx="8" fill="#0f172a" stroke="#334155"/>
-  <text x="149" y="552" text-anchor="middle" class="mono" font-size="11" fill="#38bdf8">stdio (stdin/stdout)</text>
-  <text x="149" y="570" text-anchor="middle" class="mono" font-size="11" fill="#38bdf8">Streamable HTTP + SSE</text>
+  <rect x="58" y="420" width="184" height="196" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="150" y="450" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#0f172a">AI Agent / Client</text>
+  <text x="150" y="474" text-anchor="middle" class="sans" font-size="12" fill="#475569">Cursor / Claude Code</text>
+  <text x="150" y="492" text-anchor="middle" class="sans" font-size="12" fill="#475569">On-Call SRE Agent</text>
+  <text x="150" y="510" text-anchor="middle" class="sans" font-size="12" fill="#475569">Bedrock AgentCore</text>
+  <rect x="74" y="534" width="152" height="62" rx="4" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="150" y="556" text-anchor="middle" class="mono" font-size="11" fill="#334155">JSON-RPC 2.0</text>
+  <text x="150" y="574" text-anchor="middle" class="mono" font-size="10.5" fill="#64748b">stdio  |  HTTP + SSE</text>
 
-  <!-- Center Box: Proxy Boundary -->
-  <rect x="286" y="406" width="698" height="232" rx="12" fill="#111c33" stroke="#34d399" stroke-width="1.6" stroke-dasharray="6,3"/>
-  <text x="304" y="428" class="mono" font-size="12" font-weight="700" fill="#34d399">mcp-preflight proxy  (internal/proxy + internal/policy)  ·  /healthz</text>
+  <!-- Center: Proxy Enforcement Boundary -->
+  <rect x="286" y="406" width="698" height="224" rx="5" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <rect x="286" y="406" width="698" height="26" rx="5" fill="#eff6ff"/>
+  <rect x="286" y="422" width="698" height="10" fill="#eff6ff"/>
+  <line x1="286" y1="432" x2="984" y2="432" stroke="#bfdbfe" stroke-width="1"/>
+  <text x="302" y="423" class="mono" font-size="11.5" font-weight="700" fill="#1e3a8a">mcp-preflight proxy  (internal/proxy + internal/policy)  ·  /healthz</text>
 
-  <!-- Request Pipeline (Top Row inside Proxy) -->
-  <text x="304" y="450" class="mono" font-size="10.5" font-weight="700" fill="#38bdf8">REQUEST GATES  (tools/call — evaluated before upstream ever sees the request)</text>
+  <!-- Request Gates Row -->
+  <text x="302" y="452" class="mono" font-size="10" font-weight="700" fill="#475569">REQUEST PATH  (tools/call — evaluated before upstream sees the request)</text>
 
-  <rect x="304" y="460" width="152" height="66" rx="8" fill="#1e293b" stroke="#475569"/>
-  <text x="380" y="481" text-anchor="middle" class="font" font-size="12" font-weight="700" fill="#f8fafc">1. Lockfile &amp; ACL</text>
-  <text x="380" y="498" text-anchor="middle" class="font" font-size="11" fill="#cbd5e1">Default-deny allowlist</text>
-  <text x="380" y="514" text-anchor="middle" class="font" font-size="11" fill="#cbd5e1">Block unpinned tools</text>
+  <rect x="302" y="462" width="152" height="64" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="378" y="483" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#0f172a">1. Lockfile &amp; ACL</text>
+  <text x="378" y="500" text-anchor="middle" class="sans" font-size="11" fill="#475569">Default-deny allowlist</text>
+  <text x="378" y="515" text-anchor="middle" class="sans" font-size="11" fill="#475569">Block unpinned tools</text>
 
-  <rect x="476" y="460" width="160" height="66" rx="8" fill="#1e293b" stroke="#475569"/>
-  <text x="556" y="481" text-anchor="middle" class="font" font-size="12" font-weight="700" fill="#f8fafc">2. Session Taint</text>
-  <text x="556" y="498" text-anchor="middle" class="font" font-size="11" fill="#cbd5e1">Untrusted read -> block</text>
-  <text x="556" y="514" text-anchor="middle" class="font" font-size="11" fill="#cbd5e1">prod/exec/exfil sinks</text>
+  <rect x="474" y="462" width="160" height="64" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="554" y="483" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#0f172a">2. Session Taint</text>
+  <text x="554" y="500" text-anchor="middle" class="sans" font-size="11" fill="#475569">Untrusted read → block</text>
+  <text x="554" y="515" text-anchor="middle" class="sans" font-size="11" fill="#475569">prod / exec / exfil sinks</text>
 
-  <rect x="656" y="460" width="152" height="66" rx="8" fill="#1e293b" stroke="#475569"/>
-  <text x="732" y="481" text-anchor="middle" class="font" font-size="12" font-weight="700" fill="#f8fafc">3. Arg &amp; Array Jail</text>
-  <text x="732" y="498" text-anchor="middle" class="font" font-size="11" fill="#cbd5e1">Path/array traversal,</text>
-  <text x="732" y="514" text-anchor="middle" class="font" font-size="11" fill="#cbd5e1">SSRF, enum, secret exfil</text>
+  <rect x="654" y="462" width="154" height="64" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="731" y="483" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#0f172a">3. Arg &amp; Array Jail</text>
+  <text x="731" y="500" text-anchor="middle" class="sans" font-size="11" fill="#475569">Path/array traversal,</text>
+  <text x="731" y="515" text-anchor="middle" class="sans" font-size="11" fill="#475569">SSRF, enum, secret scan</text>
 
-  <rect x="828" y="460" width="138" height="66" rx="8" fill="#1e293b" stroke="#475569"/>
-  <text x="897" y="481" text-anchor="middle" class="font" font-size="12" font-weight="700" fill="#f8fafc">4. Circuit Breaker</text>
-  <text x="897" y="498" text-anchor="middle" class="font" font-size="11" fill="#cbd5e1">Identical loop cap</text>
-  <text x="897" y="514" text-anchor="middle" class="font" font-size="11" fill="#cbd5e1">Sliding rate limits</text>
+  <rect x="828" y="462" width="140" height="64" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="898" y="483" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#0f172a">4. Circuit Breaker</text>
+  <text x="898" y="500" text-anchor="middle" class="sans" font-size="11" fill="#475569">Identical loop cap</text>
+  <text x="898" y="515" text-anchor="middle" class="sans" font-size="11" fill="#475569">Sliding rate limits</text>
 
-  <!-- Request Gate Arrows -->
-  <line x1="242" y1="493" x2="300" y2="493" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
-  <line x1="456" y1="493" x2="472" y2="493" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowCyan)"/>
-  <line x1="636" y1="493" x2="652" y2="493" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowCyan)"/>
-  <line x1="808" y1="493" x2="824" y2="493" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowCyan)"/>
-  <line x1="966" y1="493" x2="1026" y2="493" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <!-- Request Arrows -->
+  <line x1="242" y1="494" x2="298" y2="494" stroke="#334155" stroke-width="1.6" marker-end="url(#arrowDark)"/>
+  <line x1="454" y1="494" x2="470" y2="494" stroke="#334155" stroke-width="1.4" marker-end="url(#arrowDark)"/>
+  <line x1="634" y1="494" x2="650" y2="494" stroke="#334155" stroke-width="1.4" marker-end="url(#arrowDark)"/>
+  <line x1="808" y1="494" x2="824" y2="494" stroke="#334155" stroke-width="1.4" marker-end="url(#arrowDark)"/>
+  <line x1="968" y1="494" x2="1024" y2="494" stroke="#334155" stroke-width="1.6" marker-end="url(#arrowDark)"/>
 
-  <!-- Response Pipeline (Bottom Row inside Proxy) -->
-  <text x="304" y="553" class="mono" font-size="10.5" font-weight="700" fill="#fbbf24">RESPONSE GATES  (tools/list &amp; tools/call outputs — sanitized before entering LLM context)</text>
+  <!-- Response Gates Row -->
+  <text x="302" y="550" class="mono" font-size="10" font-weight="700" fill="#92400e">RESPONSE PATH  (tools/list &amp; tools/call outputs — sanitized before entering LLM context)</text>
 
-  <rect x="304" y="563" width="318" height="58" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.2"/>
-  <text x="463" y="584" text-anchor="middle" class="font" font-size="12" font-weight="700" fill="#fde68a">6. Response Guard (Injection &amp; Secrets)</text>
-  <text x="463" y="603" text-anchor="middle" class="font" font-size="10.5" fill="#cbd5e1">Blocks injections · Redacts AKIA / sk- / ghp_ / keys</text>
+  <rect x="302" y="560" width="320" height="56" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.1"/>
+  <text x="462" y="581" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#78350f">6. Response Guard (Injection &amp; Secrets)</text>
+  <text x="462" y="600" text-anchor="middle" class="sans" font-size="11" fill="#92400e">Blocks prompt injections · Redacts AKIA / sk- / ghp_ / keys</text>
 
-  <rect x="652" y="563" width="314" height="58" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="1.2"/>
-  <text x="809" y="584" text-anchor="middle" class="font" font-size="12" font-weight="700" fill="#ddd6fe">5. Anti-Rug-Pull &amp; List-Changed Guard</text>
-  <text x="809" y="603" text-anchor="middle" class="font" font-size="10.5" fill="#cbd5e1">Verifies tools/list vs mcp.lock.json · Drops list_changed</text>
+  <rect x="650" y="560" width="318" height="56" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.1"/>
+  <text x="809" y="581" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#78350f">5. Anti-Rug-Pull &amp; List-Changed Guard</text>
+  <text x="809" y="600" text-anchor="middle" class="sans" font-size="11" fill="#92400e">Verifies tools/list vs mcp.lock.json · Drops list_changed</text>
 
   <!-- Response Arrows (Right -> Left) -->
-  <line x1="1030" y1="592" x2="970" y2="592" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arrowAmber)"/>
-  <line x1="652" y1="592" x2="626" y2="592" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrowAmber)"/>
-  <line x1="304" y1="592" x2="246" y2="592" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arrowAmber)"/>
+  <line x1="1028" y1="588" x2="972" y2="588" stroke="#b45309" stroke-width="1.6" marker-end="url(#arrowRust)"/>
+  <line x1="650" y1="588" x2="626" y2="588" stroke="#b45309" stroke-width="1.4" marker-end="url(#arrowRust)"/>
+  <line x1="302" y1="588" x2="246" y2="588" stroke="#b45309" stroke-width="1.6" marker-end="url(#arrowRust)"/>
 
   <!-- Right: Upstream MCP Server -->
-  <rect x="1030" y="424" width="194" height="196" rx="12" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
-  <text x="1127" y="454" text-anchor="middle" class="font" font-size="15" font-weight="700" fill="#f8fafc">Upstream MCP</text>
-  <text x="1127" y="473" text-anchor="middle" class="font" font-size="12" fill="#94a3b8">(Bound to localhost)</text>
-  <rect x="1046" y="490" width="162" height="112" rx="8" fill="#0f172a" stroke="#334155"/>
-  <text x="1127" y="512" text-anchor="middle" class="font" font-size="11.5" fill="#cbd5e1">• PagerDuty / Jira</text>
-  <text x="1127" y="531" text-anchor="middle" class="font" font-size="11.5" fill="#cbd5e1">• AWS CloudWatch</text>
-  <text x="1127" y="550" text-anchor="middle" class="font" font-size="11.5" fill="#cbd5e1">• Kubernetes / Terraform</text>
-  <text x="1127" y="569" text-anchor="middle" class="font" font-size="11.5" fill="#cbd5e1">• Filesystem / GitHub</text>
-  <text x="1127" y="588" text-anchor="middle" class="font" font-size="11.5" fill="#cbd5e1">• Slack / Email</text>
+  <rect x="1028" y="420" width="194" height="196" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="1125" y="450" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#0f172a">Upstream MCP</text>
+  <text x="1125" y="469" text-anchor="middle" class="mono" font-size="10.5" fill="#64748b">127.0.0.1 / subprocess</text>
+  <rect x="1044" y="484" width="162" height="116" rx="4" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1125" y="506" text-anchor="middle" class="sans" font-size="11.5" fill="#334155">PagerDuty / Jira</text>
+  <text x="1125" y="525" text-anchor="middle" class="sans" font-size="11.5" fill="#334155">AWS CloudWatch</text>
+  <text x="1125" y="544" text-anchor="middle" class="sans" font-size="11.5" fill="#334155">Kubernetes / Terraform</text>
+  <text x="1125" y="563" text-anchor="middle" class="sans" font-size="11.5" fill="#334155">Filesystem / GitHub</text>
+  <text x="1125" y="582" text-anchor="middle" class="sans" font-size="11.5" fill="#334155">Slack / Email</text>
 
   <!-- Bottom: Hash-Chained Audit Log -->
-  <line x1="635" y1="638" x2="635" y2="664" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrowPurple)"/>
-  <rect x="286" y="668" width="698" height="60" rx="10" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.3"/>
-  <text x="308" y="693" class="mono" font-size="13" font-weight="700" fill="#e0e7ff">Tamper-Evident Audit Log (internal/audit)  →  audit.jsonl</text>
-  <text x="308" y="714" class="mono" font-size="11" fill="#c7d2fe">seq=1 [genesis] ──▶ seq=2 [sha256:..] ──▶ seq=N [sha256:..]  |  mcp-preflight audit-verify</text>
+  <line x1="635" y1="630" x2="635" y2="652" stroke="#334155" stroke-width="1.5" marker-end="url(#arrowDark)"/>
+  <rect x="286" y="656" width="698" height="52" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="304" y="677" class="mono" font-size="12" font-weight="700" fill="#0f172a">Tamper-Evident Audit Log (internal/audit)  →  audit.jsonl</text>
+  <text x="304" y="696" class="mono" font-size="10.8" fill="#475569">seq=1 [genesis]  →  seq=2 [sha256:..]  →  seq=N [sha256:..]   |   verify: mcp-preflight audit-verify</text>
 
   <!-- Footer -->
-  <text x="44" y="768" class="mono" font-size="11" fill="#64748b">github.com/amrutp24/mcp-preflight  ·  MIT License  ·  Zero external runtime services</text>
+  <text x="40" y="746" class="mono" font-size="10.5" fill="#64748b">github.com/amrutp24/mcp-preflight  ·  MIT License  ·  Zero external runtime dependencies</text>
 </svg>
