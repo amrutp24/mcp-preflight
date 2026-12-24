@@ -1,0 +1,43 @@
+name: MCP Security Scan (SARIF)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  mcp-preflight-scan:
+    name: Scan MCP Config & Upload SARIF
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build mcp-preflight
+        run: go build -o bin/mcp-preflight ./cmd/mcp-preflight
+
+      - name: Scan example MCP config and export SARIF 2.1.0
+        run: |
+          ./bin/mcp-preflight scan \
+            --config examples/mcp-config.vulnerable.json \
+            --format sarif \
+            --out mcp-preflight.sarif \
+            --fail-on none
+
+      - name: Upload SARIF to GitHub Code Scanning
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: mcp-preflight.sarif
+          category: mcp-preflight

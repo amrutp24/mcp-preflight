@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-verify:
+    name: Vet, Race Tests & Preflight Smoke Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Go vet
+        run: go vet ./...
+
+      - name: Unit & integration tests (race detector)
+        run: go test -race -v -coverprofile=coverage.out ./...
+
+      - name: Build binary
+        run: make build
+
+      - name: Run declarative policy preflight tests
+        run: ./bin/mcp-preflight test --policy examples/mcp-policy.yaml --suite examples/mcp-tests.yaml --no-color
+
+      - name: Smoke test live stdio scan + SARIF export
+        run: |
+          ./bin/mcp-preflight scan \
+            --stdio "./bin/mcp-preflight demo-server --stdio" \
+            --format sarif \
+            --out demo-scan.sarif \
+            --fail-on none
+          jq -e '.version == "2.1.0" and (.runs[0].results | length) >= 8' demo-scan.sarif > /dev/null
+
+      - name: Smoke test lockfile pin & rug-pull detection
+        run: |
+          ./bin/mcp-preflight lock \
+            --stdio "./bin/mcp-preflight demo-server --stdio --mode clean" \
+            --server demo \
+            --out /tmp/demo.lock.json
+          ./bin/mcp-preflight verify \
+            --lock /tmp/demo.lock.json \
+            --stdio "./bin/mcp-preflight demo-server --stdio --mode clean" \
+            --server demo
+          if ./bin/mcp-preflight verify \
+            --lock /tmp/demo.lock.json \
+            --stdio "./bin/mcp-preflight demo-server --stdio --mode vulnerable" \
+            --server demo; then
+            echo "Expected rug-pull verification to fail!" >&2
+            exit 1
+          fi

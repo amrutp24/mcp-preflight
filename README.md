@@ -1,5 +1,9 @@
 # mcp-preflight
 
+[![CI](https://github.com/amrutp24/mcp-preflight/actions/workflows/ci.yml/badge.svg)](https://github.com/amrutp24/mcp-preflight/actions/workflows/ci.yml)
+[![MCP Security Scan (SARIF)](https://github.com/amrutp24/mcp-preflight/actions/workflows/mcp-security-sarif.yml/badge.svg)](https://github.com/amrutp24/mcp-preflight/actions/workflows/mcp-security-sarif.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Offline-first MCP Security Preflight, Cryptographic Tool Lockfile, and Runtime Policy Proxy** — written in Go as a single zero-runtime-dependency binary.
 
 Think of it as **`scp-preflight` + `package-lock.json` + out-of-band policy proxy** for Model Context Protocol (MCP) servers and AI agents.
@@ -129,9 +133,35 @@ internal/demo/          Built-in vulnerable & clean/rug-pull demo MCP server
 examples/               Sample vulnerable config, mcp-policy.yaml, and mcp-tests.yaml
 ```
 
+## GitHub Actions CI & SARIF Code Scanning
+
+Add `mcp-preflight` to any repository to fail PRs on MCP tool poisoning, rug pulls, or policy regressions and surface findings in the GitHub **Security → Code scanning** tab:
+
+```yaml
+- name: Scan MCP config and upload SARIF
+  run: |
+    go run github.com/amrutp24/mcp-preflight/cmd/mcp-preflight@latest scan \
+      --config .cursor/mcp.json \
+      --format sarif \
+      --out mcp-preflight.sarif \
+      --fail-on high
+
+- name: Upload SARIF to GitHub Code Scanning
+  if: always()
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: mcp-preflight.sarif
+```
+
+See [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and [`.github/workflows/mcp-security-sarif.yml`](.github/workflows/mcp-security-sarif.yml) for full working examples.
+
 ## Development
 
 ```bash
 make vet
 make test
 ```
+
+## License
+
+[MIT](LICENSE)
