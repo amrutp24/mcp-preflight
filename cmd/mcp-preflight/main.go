@@ -22,7 +22,7 @@ import (
 	"github.com/amrutp24/mcp-preflight/internal/scanner"
 )
 
-const version = "0.1.0"
+const version = "0.1.1"
 
 func main() {
 	if len(os.Args) < 2 {
