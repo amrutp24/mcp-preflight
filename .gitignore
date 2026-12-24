@@ -1,0 +1,6 @@
+bin/
+/mcp-preflight
+*.log
+*.jsonl
+coverage.out
+.DS_Store

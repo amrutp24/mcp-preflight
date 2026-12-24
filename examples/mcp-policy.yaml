@@ -1,0 +1,56 @@
+version: 1
+server: demo
+default_action: deny
+
+lockfile:
+  path: mcp.lock.json
+  enforce: false
+  block_list_changed: true
+
+global:
+  block_secrets_in_args: true
+  max_identical_calls: 3
+  max_calls_per_minute: 60
+
+taint:
+  enabled: true
+  rules:
+    - name: block-exfil-after-external-fetch
+      sources: ["fetch_url", "read_email"]
+      blocked_sinks: ["send_email", "run_shell"]
+      reason: "Outbound email and shell execution are blocked once untrusted external content enters the session (OWASP ASI01)"
+
+response_guard:
+  scan_prompt_injection: true
+  scan_secrets: true
+  on_injection: block
+  on_secret: redact
+
+tools:
+  read_file:
+    action: allow
+    rate_limit_per_minute: 30
+    args:
+      path:
+        required: true
+        allowed_paths: ["/workspace", "/tmp/demo"]
+        denied_paths: ["~/.ssh", "/etc", ".env", "*.pem", "*.key"]
+
+  fetch_url:
+    action: allow
+    args:
+      url:
+        required: true
+        allowed_domains: ["docs.example.com", "api.github.com", "*.trusted.dev"]
+        denied_domains: ["169.254.169.254", "localhost", "127.0.0.1"]
+
+  send_email:
+    action: allow
+    args:
+      to:
+        required: true
+        allow_regex: "^[^@\\s]+@company\\.com$"
+
+  run_shell:
+    action: deny
+    reason: "Arbitrary shell execution is disabled in production"

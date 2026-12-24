@@ -1,0 +1,137 @@
+# mcp-preflight
+
+**Offline-first MCP Security Preflight, Cryptographic Tool Lockfile, and Runtime Policy Proxy** — written in Go as a single zero-runtime-dependency binary.
+
+Think of it as **`scp-preflight` + `package-lock.json` + out-of-band policy proxy** for Model Context Protocol (MCP) servers and AI agents.
+
+## Why this exists
+
+MCP servers sit directly inside an LLM's trusted tool context. Every connected server's tool descriptions, schemas, and responses can influence agent behavior—and in-agent safety prompts are routinely disabled or bypassed by indirect prompt injection.
+
+`mcp-preflight` closes four gaps in one offline-first tool:
+
+1. **Preflight Security Audit (`scan`)** — Scans MCP client configs (`claude_desktop_config.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) or live `stdio` / `Streamable HTTP` servers against **OWASP Top 10 for Agentic Applications (2026, ASI01–ASI10)**:
+   - Tool poisoning & hidden directives (`MCP-001`)
+   - Invisible / zero-width / bidi / Unicode-tag smuggling (`MCP-002`)
+   - Sensitive credential path references (`MCP-003`)
+   - Unpinned `npx`/`uvx` supply-chain runners (`MCP-004`)
+   - Unconstrained shell/code execution schemas (`MCP-005`)
+   - Hardcoded API keys/tokens in MCP configs (`MCP-006`)
+   - Oversized descriptions / context bloat (`MCP-007`)
+   - Annotation spoofing (`readOnlyHint: true` on destructive tools) (`MCP-008`)
+   - Plaintext remote HTTP MCP endpoints (`MCP-009`)
+   - **Cross-server Toxic Data-Flow Graph** (`MCP-010`: *Lethal Trifecta* — untrusted input + private data + external exfil/exec)
+   - Cross-server tool name collisions & shadowing (`MCP-011`, `MCP-012`)
+   - Outputs **Terminal**, **JSON**, and **SARIF 2.1.0** (GitHub Code Scanning ready).
+
+2. **Cryptographic Tool Lockfile (`lock` / `verify`)** — Pins canonical SHA-256 digests of every approved tool's description, input/output schema, and annotations in `mcp.lock.json` to catch silent **rug pulls** in CI or at runtime.
+
+3. **Out-of-Band Runtime Policy Proxy (`proxy`)** — Transparently wraps any `stdio` or `Streamable HTTP` MCP server to enforce `mcp-policy.yaml` *outside* the agent:
+   - Default-deny tool allowlisting + runtime lockfile & `notifications/tools/list_changed` rug-pull blocking
+   - Argument guardrails: path jails (traversal-normalized), URL domain allow/deny (SSRF/IMDS blocking), regex, enum, max length, and secret-exfiltration scanning
+   - **Session taint tracking:** once an untrusted external tool (`fetch_url`, `read_email`) runs, sensitive sinks (`send_email`, `run_shell`) are automatically blocked
+   - **Response guard:** detects indirect prompt injection in tool outputs (`block`/`warn`) and redacts leaked credentials (`AKIA...`, `sk-...`, `ghp_...`, private keys) before the LLM sees them
+   - **Runaway-loop circuit breaker** & sliding-window rate limits
+   - **Tamper-evident hash-chained JSONL audit logs** verified via `audit-verify`
+
+4. **Declarative Policy Preflight Tests (`test`)** — Verify `mcp-policy.yaml` against single-step and multi-step attack scenarios (`must_allow` / `must_deny` / `redact`) in CI with zero LLM calls.
+
+---
+
+## Quickstart
+
+```bash
+make build
+```
+
+### 1. Audit the built-in intentionally vulnerable MCP server (live over stdio)
+
+```bash
+./bin/mcp-preflight scan --stdio "./bin/mcp-preflight demo-server --stdio"
+```
+
+Or scan the example multi-server config offline and export SARIF:
+
+```bash
+./bin/mcp-preflight scan --config examples/mcp-config.vulnerable.json
+./bin/mcp-preflight scan --config examples/mcp-config.vulnerable.json --format sarif --out results.sarif
+```
+
+### 2. Run declarative policy preflight tests in CI
+
+```bash
+./bin/mcp-preflight test --policy examples/mcp-policy.yaml --suite examples/mcp-tests.yaml
+```
+
+### 3. Pin a server's tool schemas & detect rug pulls
+
+```bash
+# Pin approved tools from a clean server
+./bin/mcp-preflight lock \
+  --stdio "./bin/mcp-preflight demo-server --stdio --mode clean" \
+  --server demo \
+  --out mcp.lock.json
+
+# Verify live tools against the lockfile
+./bin/mcp-preflight verify \
+  --lock mcp.lock.json \
+  --stdio "./bin/mcp-preflight demo-server --stdio --mode clean" \
+  --server demo
+```
+
+### 4. Wrap any MCP server with the runtime policy proxy
+
+**Stdio mode** (drop into Claude Desktop / Cursor / VS Code config in place of the raw server command):
+
+```bash
+./bin/mcp-preflight proxy \
+  --policy examples/mcp-policy.yaml \
+  --lock mcp.lock.json \
+  --server demo \
+  --audit-log audit.jsonl \
+  --stdio "./bin/mcp-preflight demo-server --stdio --mode clean"
+```
+
+**Streamable HTTP mode** (reverse proxy with `/healthz`):
+
+```bash
+# Terminal 1: upstream MCP server
+./bin/mcp-preflight demo-server --http :9090 --mode clean
+
+# Terminal 2: policy proxy
+./bin/mcp-preflight proxy \
+  --policy examples/mcp-policy.yaml \
+  --server demo \
+  --audit-log audit.jsonl \
+  --listen :8787 \
+  --upstream http://127.0.0.1:9090/mcp
+```
+
+### 5. Verify tamper-evident audit log integrity
+
+```bash
+./bin/mcp-preflight audit-verify --log audit.jsonl
+```
+
+---
+
+## Architecture
+
+```
+cmd/mcp-preflight/      CLI entrypoint (scan, lock, verify, proxy, test, audit-verify, init, demo-server)
+internal/mcp/           JSON-RPC 2.0 & MCP 2026-07-28 wire types, config parser, stdio & Streamable HTTP client
+internal/scanner/       OWASP ASI01-ASI10 static rules, cross-server toxic-flow graph, Terminal/JSON/SARIF reporters
+internal/lockfile/      Canonical SHA-256 tool lockfile & rug-pull diff verifier
+internal/policy/        YAML policy schema, stateful taint/arg/loop/response engine, CI policy test runner
+internal/audit/         Hash-chained JSONL audit logger & cryptographic verifier
+internal/proxy/         Transparent stdio and Streamable HTTP policy proxies
+internal/demo/          Built-in vulnerable & clean/rug-pull demo MCP server
+examples/               Sample vulnerable config, mcp-policy.yaml, and mcp-tests.yaml
+```
+
+## Development
+
+```bash
+make vet
+make test
+```
